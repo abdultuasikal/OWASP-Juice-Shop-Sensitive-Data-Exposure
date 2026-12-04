@@ -52,8 +52,7 @@ Kesimpulan Tingkat Keparahan Temuan: Bug Sensitive Data Exposure pada direktori 
 - Status CVE: Tidak Berlaku (Tidak ada ID CVE yang ditetapkan karena OWASP Juice Shop adalah aplikasi pelatihan yang sengaja dibuat rentan, sehingga temuan dipetakan ke klasifikasi kerentanan standar dibandingkan CVE perangkat lunak tertentu)
 - CWE-200: Exposure of Sensitive Information to an Unauthorized Actor (https://cwe.mitre.org/data/definitions/200.html)
 - CWE-538: Insertion of Sensitive Information into Externally-Accessible File or Directory (https://cwe.mitre.org/data/definitions/538.html)
-- OWASP Top 10: Cryptographic Failures / Sensitive Data Exposure (https://owasp.org/Top10/)
+- OWASP Top 10: A01:2021 – Broken Access Control & A02:2021 – Cryptographic Failures (https://owasp.org/Top10/)
 - Dokumentasi OWASP Juice Shop (https://pwning.owasp-juice.shop/)
-```[cite: 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 
