@@ -56,4 +56,4 @@ Kesimpulan Tingkat Keparahan Temuan: Bug Sensitive Data Exposure pada direktori 
 - Dokumentasi OWASP Juice Shop (https://pwning.owasp-juice.shop/)
 ```[cite: 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
-Dengan ini repositori ke-6 (`OWASP-Juice-Shop-Sensitive-Data-Exposure`) sudah siap kamu buat dan *push* ke akun `abdultuasikal`. Mau lanjut merapikan repositori sebelumnya atau sudah cukup dulu nih bro?
+
