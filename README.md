@@ -1,5 +1,7 @@
 # OWASP-Juice-Shop-Sensitive-Data-Exposure
 
+Dokumentasi pengujian kerentanan Sensitive Data Exposure melalui inspeksi lalu lintas HTTP dan endpoint API pada OWASP Juice Shop menggunakan Burp Suite.
+
 Deskripsi: Sensitive Data Exposure terjadi ketika aplikasi mengekspos informasi sensitif, berkas konfigurasi/dokumen internal, log, atau rincian perilaku internal aplikasi kepada pihak yang tidak berwenang akibat kontrol akses yang kurang tepat atau validasi jalur/ekstensi berkas yang lemah. Pada pengujian OWASP Juice Shop (`http://192.168.1.20:3000`) di Kali Linux menggunakan peramban Firefox, Burp Suite Professional, dan `curl`, ditemukan keterbukaan direktori `/ftp`, akses langsung ke dokumen internal rahasia, serta pemintasan pembatasan ekstensi berkas menggunakan *null byte* (`%2500.md`).
 
 OWASP-Juice-Shop-Sensitive-Data-Expose
