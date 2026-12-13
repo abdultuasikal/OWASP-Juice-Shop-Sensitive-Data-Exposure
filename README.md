@@ -1,60 +1,81 @@
 # OWASP-Juice-Shop-Sensitive-Data-Exposure
 
-Dokumentasi pengujian kerentanan Sensitive Data Exposure melalui inspeksi lalu lintas HTTP dan endpoint API pada OWASP Juice Shop menggunakan Burp Suite.
+Dokumentasi pengujian kerentanan **Sensitive Data Exposure** dan *Null-Byte Extension Bypass* pada direktori `/ftp` di **OWASP Juice Shop** (`http://192.168.1.20:3000`) menggunakan peramban **Firefox**, **Burp Suite Professional**, dan utilitas `curl` di lingkungan Kali Linux.
 
-Deskripsi: Sensitive Data Exposure terjadi ketika aplikasi mengekspos informasi sensitif, berkas konfigurasi/dokumen internal, log, atau rincian perilaku internal aplikasi kepada pihak yang tidak berwenang akibat kontrol akses yang kurang tepat atau validasi jalur/ekstensi berkas yang lemah. Pada pengujian OWASP Juice Shop (`http://192.168.1.20:3000`) di Kali Linux menggunakan peramban Firefox, Burp Suite Professional, dan `curl`, ditemukan keterbukaan direktori `/ftp`, akses langsung ke dokumen internal rahasia, serta pemintasan pembatasan ekstensi berkas menggunakan *null byte* (`%2500.md`).
+Kerentanan ini muncul saat aplikasi mengekspos berkas internal, cadangan, atau rincian perilaku sistem kepada pihak luar akibat kontrol akses dan validasi ekstensi yang lemah. Dalam pengujian ini, direktori `/ftp` dan berkas rahasia `acquisitions.md` dapat diakses langsung, sementara filter ekstensi berhasil dipintas menggunakan *double-encoded null byte* (`%2500.md`) untuk membaca konfigurasi `suspicious_errors.yml`.
 
-OWASP-Juice-Shop-Sensitive-Data-Expose
-Dokumentasi pengujian kerentanan Sensitive Data Exposure pada direktori `/ftp` di OWASP Juice Shop (`http://192.168.1.20:3000`) di Kali Linux menggunakan peramban Firefox, Burp Suite Professional, dan `curl`.
+---
 
-Ringkasan Temuan
+## Ringkasan Temuan
 
-- Jenis Kerentanan: Sensitive Data Exposure / Improper Access Control & Path/Extension Validation Bypass (CWE-200 / CWE-538)
-- Tingkat Keparahan Bug Ini: Medium
-- Aplikasi Target: OWASP Juice Shop (`http://192.168.1.20:3000`)
-- Endpoint dan Path Terdampak: `GET /ftp`, `GET /ftp/acquisitions.md`, dan `GET /ftp/suspicious_errors.yml%2500.md`
-- Payload Bukti Konsep: `/ftp/suspicious_errors.yml%2500.md` serta akses langsung `/ftp/acquisitions.md`
-- Perilaku yang Diamati: Direktori `/ftp` menampilkan daftar berkas internal pada peramban Firefox; permintaan `GET /ftp/acquisitions.md` mengembalikan `HTTP/1.1 200 OK` beserta isi dokumen rahasia *Planned Acquisitions*; dan permintaan `GET /ftp/suspicious_errors.yml%2500.md` melalui `curl -i` mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/yaml; charset=UTF-8`) yang memuat daftar kata kunci deteksi error internal aplikasi.
+* **Jenis Kerentanan:** *Sensitive Data Exposure* / *Directory Listing* & *Null-Byte Extension Validation Bypass* ([CWE-200](https://mitre.org) / [CWE-538](https://mitre.org))
+* **Tingkat Keparahan:** **Medium**
+* **Aplikasi Target:** OWASP Juice Shop (`http://192.168.1.20:3000`)
+* **Endpoint & Path Terdampak:** `GET /ftp`, `GET /ftp/acquisitions.md`, dan `GET /ftp/suspicious_errors.yml%2500.md`
+* **Payload Bukti Konsep (PoC):** `/ftp/acquisitions.md` dan `/ftp/suspicious_errors.yml%2500.md`
+* **Perilaku yang Diamati:** Direktori `/ftp` menampilkan daftar isi secara terbuka; `GET /ftp/acquisitions.md` mengembalikan `HTTP/1.1 200 OK` beserta isi dokumen *Planned Acquisitions*; serta `GET /ftp/suspicious_errors.yml%2500.md` mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/yaml`) berisi daftar pola deteksi galat internal.
 
-## Tingkat Keparahan (Critical, High, Medium, Low)
+---
 
-- Critical: Kerentanan yang memungkinkan kompromi sistem secara penuh atau dampak luas tanpa interaksi pengguna yang kompleks, seperti Remote Code Execution (RCE) langsung pada server atau akses data sensitif skala besar secara luas.
-- High: Kerentanan yang memberikan dampak besar terhadap kerahasiaan, integritas, atau ketersediaan data dan akun pengguna, seperti eksfiltrasi data sensitif, bypass autentikasi kritis, atau akses tidak sah berskala luas.
-- Medium: Kerentanan yang memberikan dampak moderat atau mengekspos informasi internal, konfigurasi, maupun dokumen terbatas yang dapat membantu tahap serangan lanjutan atau pelanggaran informasi sensitif terbatas. Bug Sensitive Data Exposure pada temuan ini berada pada tingkat Medium.
-- Low: Kerentanan dengan dampak kecil atau bersifat informasional maupun kelemahan minor yang sulit dimanfaatkan secara mandiri tanpa kerentanan pendukung lain.
+## Penilaian Tingkat Keparahan
 
-Kesimpulan Tingkat Keparahan Temuan: Bug Sensitive Data Exposure pada direktori `/ftp` diklasifikasikan sebagai Medium karena berkas internal rahasia (`acquisitions.md`) dan konfigurasi deteksi error internal (`suspicious_errors.yml` via `%2500.md`) dapat diakses tanpa otorisasi dan membuka wawasan perilaku internal aplikasi.
+* **Critical:** Celah yang membuka akses penuh ke sistem atau kebocoran data masif tanpa langkah kompleks, seperti eksekusi perintah jarak jauh (RCE) langsung di server.
+* **High:** Celah yang berdampak besar pada kerahasiaan, integritas, atau ketersediaan akun maupun data secara luas, seperti *bypass* autentikasi kritis atau pengambilan basis data pengguna.
+* **Medium (Temuan Ini):** Celah dengan dampak menengah yang mengekspos berkas internal terbatas atau konfigurasi aplikasi sebagai pijakan serangan lanjutan.
+* **Low:** Celah berdampak kecil atau bersifat informasional yang sulit dimanfaatkan secara mandiri tanpa dukungan kerentanan lain.
 
-## Catatan Teknis dan Rekognisi
+> **Kesimpulan:** Temuan ini dikategorikan sebagai **Medium** karena dokumen rencana bisnis internal (`acquisitions.md`) dan konfigurasi deteksi *error* (`suspicious_errors.yml` via `%2500.md`) dapat diakses tanpa otorisasi.
 
-- Directory Listing `/ftp`: Akses ke `http://192.168.1.20:3000/ftp` pada peramban Firefox menampilkan daftar berkas dan direktori seperti `quarantine`, `acquisitions.md`, `announcement_encrypted.md`, `coupons_2013.md.bak`, `eastere.gg`, `encrypt.pyc`, `incident-support.kdbx`, `legal.md`, `package-lock.json.bak`, `package.json.bak`, dan `suspicious_errors.yml`.
-- Akses Dokumen Internal (`acquisitions.md`): Permintaan `curl -i "http://192.168.1.20:3000/ftp/acquisitions.md"` mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/markdown; charset=UTF-8`) dengan isi dokumen *Planned Acquisitions* yang ditandai sebagai rahasia.
-- Bypass Pembatasan Ekstensi (`suspicious_errors.yml%2500.md`): Permintaan `curl -i "http://192.168.1.20:3000/ftp/suspicious_errors.yml%2500.md"` berhasil memintas pembatasan ekstensi dan mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/yaml; charset=UTF-8`) berisi konfigurasi *Suspicious error messages specific to the application* (seperti `'Blocked illegal activity'`, `'Unrecognized target URL for redirect: *'`, `'Infinite loop detected'`, dan `'Detected an entity reference loop'`).
-- Pengamatan Burp Suite Pro: Tab Logger dan Repeater merekam permintaan `GET /ftp` ke `192.168.1.20:3000` dengan respons `HTTP/1.1 200 OK` (`title: listing directory /ftp`) beserta header seperti `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, dan `X-Recruiting: /#/jobs`.
+---
+
+## Catatan Teknis & Langkah Reproduksi
+
+### 1. Directory Listing pada Endpoint `/ftp`
+Membuka `http://192.168.1` di Firefox menampilkan daftar 11 berkas dan folder internal, antara lain `quarantine/`, `acquisitions.md`, `announcement_encrypted.md`, `coupons_2013.md.bak`, `eastere.gg`, `encrypt.pyc`, `incident-support.kdbx`, `legal.md`, `package-lock.json.bak`, `package.json.bak`, serta `suspicious_errors.yml`.
+
+### 2. Akses Langsung Dokumen Rahasia (`acquisitions.md`)
+Permintaan via `curl` membuktikan dokumen rencana akuisisi dapat diunduh langsung tanpa autentikasi (`HTTP/1.1 200 OK`, `Content-Type: text/markdown; charset=UTF-8`):
+```bash
+curl -i "http://192.168.1"
+```
+
+### 3. Pemintasan Filter Ekstensi dengan Null Byte (`%2500.md`)
+Pembatasan ekstensi `.yml` berhasil dipintas dengan menyisipkan karakter *null byte* (`%2500`) sebelum ekstensi `.md` yang diizinkan:
+```bash
+curl -i "http://192.168.1"
+```
+Server membalas dengan `HTTP/1.1 200 OK` (`Content-Type: text/yaml; charset=UTF-8`) yang memperlihatkan daftar kata kunci deteksi galat internal seperti `'Blocked illegal activity'`, `'Unrecognized target URL for redirect: *'`, `'Infinite loop detected'`, dan `'Detected an entity reference loop'`.
+
+### 4. Pengamatan Lalu Lintas HTTP (Burp Suite Professional)
+Tab **Logger** dan **Repeater** mencatat permintaan `GET /ftp` ke `192.168.1.20:3000` dengan respons `HTTP/1.1 200 OK` (`listing directory /ftp`) beserta *header* `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, dan `X-Recruiting: /#/jobs`.
+
+---
 
 ## Dampak
 
-- Kebocoran Informasi Bisnis & Internal: Dokumen internal berlabel rahasia serta berkas konfigurasi pesan error dapat memberikan informasi rencana bisnis dan petunjuk perilaku validasi/penanganan galat pada aplikasi.
-- Pemetaan Permukaan Serangan Lanjutan: Informasi dari berkas konfigurasi error (seperti indikasi pengalihan URL, pengunggahan berkas, atau loop/XML) dapat membantu penguji keamanan memetakan area fungsi yang perlu diperiksa lebih lanjut.
+* **Kebocoran Informasi Bisnis & Internal:** Berkas rahasia (*Planned Acquisitions*), cadangan konfigurasi (`.bak`), maupun basis data kata sandi (`.kdbx`) yang terbuka dapat membocorkan rencana bisnis dan aset sensitif perusahaan.
+* **Pemetaan Permukaan Serangan Lanjutan:** Rincian pola galat pada `suspicious_errors.yml` memberi petunjuk teknis bagi penyerang mengenai cara aplikasi memvalidasi input, pengalihan URL, dan pemrosesan XML.
 
-## Log Bukti
+---
 
-- Screenshot_2026-12-04_11_08_21.png: Tampilan antarmuka utama OWASP Juice Shop pada `http://192.168.1.20:3000/#/` di peramban Firefox.
-- Screenshot_2026-12-04_11_08_28.png: Tab Logger pada Burp Suite Professional yang merekam permintaan `GET /ftp` ke `192.168.1.20:3000` beserta respons `HTTP/1.1 200 OK` (`listing directory /ftp`).
-- Screenshot_2026-12-04_11_08_36.png: Tab Repeater pada Burp Suite Professional untuk `GET /ftp` yang menampilkan respons `HTTP/1.1 200 OK` dan struktur HTML direktori `/ftp`.
-- Screenshot_2026-12-04_11_08_40.png: Dialog *Show response in browser* pada tab Repeater Burp Suite Professional untuk permintaan `GET /ftp`.
-- Screenshot_2026-12-04_11_08_46.png: Tampilan *directory listing* pada `http://192.168.1.20:3000/ftp` di peramban Firefox yang memperlihatkan berkas dan direktori internal target.
-- Screenshot_2026-12-04_11_08_58.png: Output terminal Kali Linux saat menjalankan `curl -i "http://192.168.1.20:3000/ftp/suspicious_errors.yml%2500.md"` yang mengembalikan `HTTP/1.1 200 OK` dan bagian awal isi YAML.
-- Screenshot_2026-12-04_11_09_03.png: Lanjutan output terminal Kali Linux untuk `curl -i "http://192.168.1.20:3000/ftp/suspicious_errors.yml%2500.md"` yang memperlihatkan daftar lengkap kata kunci deteksi error internal.
-- Screenshot_2026-12-04_11_09_19.png: Output terminal Kali Linux saat menjalankan `curl -i "http://192.168.1.20:3000/ftp/acquisitions.md"` yang mengembalikan `HTTP/1.1 200 OK` dan bagian awal dokumen *Planned Acquisitions*.
-- Screenshot_2026-12-04_11_09_22.png: Lanjutan output terminal Kali Linux untuk `curl -i "http://192.168.1.20:3000/ftp/acquisitions.md"` yang menampilkan keseluruhan isi dokumen rahasia *Planned Acquisitions*.
+## Log Bukti Visual
+
+* [`Screenshot_2026-12-04_11_08_21.png`](Screenshot_2026-12-04_11_08_21.png) — Tampilan beranda OWASP Juice Shop pada `http://192.168.1` di Firefox.
+* [`Screenshot_2026-12-04_11_08_28.png`](Screenshot_2026-12-04_11_08_28.png) — Tab *Logger* Burp Suite yang merekam permintaan `GET /ftp` dengan respons `HTTP/1.1 200 OK` (`listing directory /ftp`).
+* [`Screenshot_2026-12-04_11_08_36.png`](Screenshot_2026-12-04_11_08_36.png) — Tab *Repeater* Burp Suite untuk `GET /ftp` yang menampilkan struktur HTML daftar isi direktori.
+* [`Screenshot_2026-12-04_11_08_40.png`](Screenshot_2026-12-04_11_08_40.png) — Dialog *Show response in browser* pada *Repeater* untuk permintaan `GET /ftp`.
+* [`Screenshot_2026-12-04_11_08_46.png`](Screenshot_2026-12-04_11_08_46.png) — Tampilan *directory listing* `http://192.168.1` di Firefox yang mengekspos berkas internal.
+* [`Screenshot_2026-12-04_11_08_58.png`](Screenshot_2026-12-04_11_08_58.png) — Eksekusi `curl -i "http://192.168.1"` di terminal yang mengembalikan `HTTP/1.1 200 OK` dan bagian awal YAML.
+* [`Screenshot_2026-12-04_11_09_03.png`](Screenshot_2026-12-04_11_09_03.png) — Lanjutan keluaran `curl` untuk `suspicious_errors.yml%2500.md` yang menampilkan seluruh daftar deteksi *error*.
+* [`Screenshot_2026-12-04_11_09_19.png`](Screenshot_2026-12-04_11_09_19.png) — Eksekusi `curl -i "http://192.168.1"` yang mengembalikan `HTTP/1.1 200 OK` dan awal dokumen *Planned Acquisitions*.
+* [`Screenshot_2026-12-04_11_09_22.png`](Screenshot_2026-12-04_11_09_22.png) — Lanjutan keluaran `curl` yang menampilkan isi lengkap dokumen rahasia *Planned Acquisitions*.
+
+---
 
 ## Referensi
 
-- Status CVE: Tidak Berlaku (Tidak ada ID CVE yang ditetapkan karena OWASP Juice Shop adalah aplikasi pelatihan yang sengaja dibuat rentan, sehingga temuan dipetakan ke klasifikasi kerentanan standar dibandingkan CVE perangkat lunak tertentu)
-- CWE-200: Exposure of Sensitive Information to an Unauthorized Actor (https://cwe.mitre.org/data/definitions/200.html)
-- CWE-538: Insertion of Sensitive Information into Externally-Accessible File or Directory (https://cwe.mitre.org/data/definitions/538.html)
-- OWASP Top 10: A01:2021 – Broken Access Control & A02:2021 – Cryptographic Failures (https://owasp.org/Top10/)
-- Dokumentasi OWASP Juice Shop (https://pwning.owasp-juice.shop/)
-
-
+* **Status CVE:** Tidak Berlaku (*OWASP Juice Shop merupakan aplikasi simulasi pelatihan yang sengaja dibuat rentan, sehingga temuan dipetakan ke klasifikasi standar CWE/OWASP*).
+* [CWE-200: Exposure of Sensitive Information](https://mitre.org)
+* [CWE-538: Externally-Accessible File or Directory](https://mitre.org)
+* [OWASP Top 10:2025 — Broken Access Control](https://owasp.org)
+* [Dokumentasi OWASP Juice Shop](https://owasp-juice.shop)
