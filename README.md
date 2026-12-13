@@ -8,23 +8,28 @@ Kerentanan ini terjadi ketika aplikasi web mengekspos berkas internal rahasia, c
 
 ## Ringkasan Temuan
 
-* **Jenis Kerentanan:** *Sensitive Data Exposure* / *Directory Listing* & *Null-Byte Extension Validation Bypass* ([CWE-200](https://mitre.org) / [CWE-538](https://mitre.org))
-* **Tingkat Keparahan:** **Medium**
-* **Aplikasi Target:** OWASP Juice Shop (`http://192.168.1.20:3000`)
-* **Endpoint & Path Terdampak:** `GET /ftp`, `GET /ftp/acquisitions.md`, dan `GET /ftp/suspicious_errors.yml%2500.md`
-* **Payload Bukti Konsep (PoC):** `/ftp/acquisitions.md` dan `/ftp/suspicious_errors.yml%2500.md`
-* **Perilaku yang Diamati:** Direktori `/ftp` menampilkan daftar berkas internal secara terbuka; `GET /ftp/acquisitions.md` mengembalikan `HTTP/1.1 200 OK` (`Content-Length: 909`) berisi dokumen rahasia *Planned Acquisitions*; serta `GET /ftp/suspicious_errors.yml%2500.md` mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/yaml; charset=UTF-8`, `Content-Length: 723`) berisi daftar pola deteksi galat internal aplikasi.
+| Parameter | Detail Temuan |
+| :--- | :--- |
+| **Jenis Kerentanan** | *Sensitive Data Exposure* / *Directory Listing* & *Null-Byte Extension Validation Bypass* |
+| **Klasifikasi Standar** | [CWE-200](https://mitre.org) (*Exposure of Sensitive Information*) / [CWE-538](https://mitre.org) (*Insertion of Sensitive Information into Externally-Accessible File or Directory*) |
+| **Tingkat Keparahan** | **Medium** |
+| **Aplikasi Target** | OWASP Juice Shop (`http://192.168.1.20:3000`) |
+| **Endpoint & Path Terdampak** | `GET /ftp`, `GET /ftp/acquisitions.md`, dan `GET /ftp/suspicious_errors.yml%2500.md` |
+| **Payload Bukti Konsep (PoC)** | `/ftp/acquisitions.md` dan `/ftp/suspicious_errors.yml%2500.md` |
+| **Perilaku yang Diamati** | Direktori `/ftp` menampilkan daftar berkas internal secara terbuka; `GET /ftp/acquisitions.md` mengembalikan `HTTP/1.1 200 OK` (`Content-Length: 909`) berisi dokumen rahasia *Planned Acquisitions*; serta `GET /ftp/suspicious_errors.yml%2500.md` mengembalikan `HTTP/1.1 200 OK` (`Content-Type: text/yaml; charset=UTF-8`, `Content-Length: 723`) berisi daftar pola deteksi galat internal aplikasi. |
 
 ---
 
-## Penilaian Tingkat Keparahan
+## Penilaian Tingkat Keparahan (*Severity Rating*)
 
-* **Critical:** Kerentanan yang memungkinkan kompromi sistem secara penuh atau dampak luas tanpa interaksi kompleks, seperti *Remote Code Execution* (RCE) langsung di server atau akses data sensitif skala besar secara luas.
-* **High:** Kerentanan yang berdampak besar terhadap kerahasiaan, integritas, atau ketersediaan akun maupun data secara luas, seperti eksfiltrasi data sensitif, *bypass* autentikasi kritis, atau akses tidak sah berskala luas.
-* **Medium (Temuan Ini):** Kerentanan dengan dampak moderat yang mengekspos berkas internal rahasia atau konfigurasi aplikasi sebagai pijakan serangan lanjutan.
-* **Low:** Kerentanan dengan dampak kecil atau bersifat informasional yang sulit dimanfaatkan secara mandiri tanpa dukungan kerentanan lain.
+| Tingkat | Definisi Kriteria |
+| :--- | :--- |
+| **Critical** | Kerentanan yang memungkinkan pengambilalihan sistem secara penuh atau dampak luas tanpa interaksi pengguna yang kompleks, seperti *Remote Code Execution* (RCE) langsung pada server atau akses data sensitif skala besar secara langsung. |
+| **High** | Kerentanan yang berdampak besar terhadap kerahasiaan, integritas, atau ketersediaan akun/data secara luas, seperti eksfiltrasi data sensitif, *bypass* autentikasi kritis, atau akses tidak sah berskala luas. |
+| **Medium** *(Temuan Ini)* | Kerentanan dengan dampak moderat atau mengekspos informasi internal, konfigurasi, maupun dokumen terbatas yang dapat membantu tahap serangan lanjutan atau pelanggaran informasi sensitif terbatas. |
+| **Low** | Kerentanan dengan dampak kecil atau bersifat informasional maupun kelemahan minor yang sulit dimanfaatkan secara mandiri tanpa kerentanan pendukung lain. |
 
-> **Kesimpulan:** Bug Sensitive Data Exposure pada direktori `/ftp` diklasifikasikan sebagai **Medium** karena dokumen rencana bisnis internal berlabel rahasia (`acquisitions.md`) dan konfigurasi deteksi *error* (`suspicious_errors.yml` via `%2500.md`) dapat diakses tanpa otorisasi.
+> **Kesimpulan Tingkat Keparahan:** Bug Sensitive Data Exposure pada direktori `/ftp` diklasifikasikan sebagai **Medium** karena berkas internal rahasia (`acquisitions.md`) dan konfigurasi deteksi *error* internal (`suspicious_errors.yml` via `%2500.md`) dapat diakses tanpa otorisasi dan membuka wawasan perilaku internal aplikasi.
 
 ---
 
@@ -34,7 +39,7 @@ Kerentanan ini terjadi ketika aplikasi web mengekspos berkas internal rahasia, c
 Akses ke `http://192.168.1` pada peramban Firefox menampilkan daftar berkas dan direktori internal target, meliputi `quarantine/`, `acquisitions.md`, `announcement_encrypted.md`, `coupons_2013.md.bak`, `eastere.gg`, `encrypt.pyc`, `incident-support.kdbx`, `legal.md`, `package-lock.json.bak`, `package.json.bak`, dan `suspicious_errors.yml`.
 
 ### 2. Akses Langsung Dokumen Rahasia (`acquisitions.md`)
-Permintaan melalui `curl` membuktikan dokumen *Planned Acquisitions* (yang bertanda `> This document is confidential! Do not distribute!`) dapat diunduh langsung tanpa autentikasi (`HTTP/1.1 200 OK`, `Content-Type: text/markdown; charset=UTF-8`):
+Permintaan melalui `curl` membuktikan dokumen *Planned Acquisitions* (bertanda `> This document is confidential! Do not distribute!`) dapat diunduh langsung tanpa autentikasi (`HTTP/1.1 200 OK`, `Content-Type: text/markdown; charset=UTF-8`):
 ```bash
 curl -i "http://192.168.1"
 ```
